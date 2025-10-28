@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kite AI — Wind Runner (Day 16 Pro)</title>
+<style>
+:root {
+  --bg1:#050b16; --bg2:#0c1a33; --accent:#7c3aed; --accent2:#06b6d4;
+  --success:#22c55e; --danger:#ef4444; --gold:#facc15;
+}
+body {
+  margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+  background:linear-gradient(180deg,var(--bg1),var(--bg2));
+  color:#eaf2ff; display:flex; justify-content:center; align-items:center;
+  min-height:100vh; padding:20px;
+}
+.container {max-width:900px;width:100%;background:rgba(255,255,255,0.03);
+  border-radius:16px;padding:20px;box-shadow:0 8px 40px rgba(0,0,0,.5);}
+h1{font-size:22px;margin:0;color:#fff}
+button{cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-weight:600}
+.btn{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff}
+.btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.1);color:#ccc}
+.opt{background:rgba(255,255,255,0.05);border-radius:10px;padding:10px;text-align:left;margin-bottom:8px;transition:.2s}
+.opt:hover{background:rgba(255,255,255,0.08);transform:translateY(-2px)}
+.opt.correct{background:rgba(34,197,94,0.15);color:var(--success)}
+.opt.wrong{background:rgba(239,68,68,0.15);color:var(--danger)}
+.hidden{display:none}
+.meta{font-size:13px;opacity:.8;margin-bottom:6px}
+footer{text-align:center;font-size:13px;opacity:.7;margin-top:12px}
+.timer{font-weight:700;background:rgba(255,255,255,0.08);padding:8px 12px;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center}
+.stats{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px}
+.progress{height:8px;background:rgba(255,255,255,0.05);border-radius:999px;overflow:hidden;margin-bottom:12px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+.badge{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:20px;background:linear-gradient(90deg,var(--gold),#fbbf24);color:#061529;font-weight:700}
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="start">
+    <h1>🪁 Kite AI — Wind Runner (Day 16)</h1>
+    <p class="meta">Theme: AI Reputation & SBT Power ⚡</p>
+    <button id="startBtn" class="btn">Start Quiz</button>
+  </div>
+
+  <div id="quiz" class="hidden">
+    <div class="stats">
+      <div id="qnum">Question 1/10</div>
+      <div class="timer" id="timer">--</div>
+    </div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div id="question" style="font-size:18px;margin:10px 0;"></div>
+    <div id="options"></div>
+    <button id="next" class="btn secondary hidden">Next</button>
+  </div>
+
+  <div id="end" class="hidden" style="text-align:center">
+    <h2>Quiz Completed</h2>
+    <div id="scoreText"></div>
+    <div id="badge" class="badge">Pro Rookie</div><br>
+    <a id="tweet" class="btn" target="_blank">Share on X</a><br><br>
+    <button id="restart" class="btn secondary">Restart</button>
+  </div>
+  <footer>Tag <b>@GoKiteAI</b> when you share your score ✨</footer>
+</div>
+
+<script>
+const questions = [
+ {q:"In Kite AI, what is the key function of “Wind Runner Missions”?",o:["To verify creative reputation","To reset streaks","To sell SBTs","To mint random NFTs"],a:0},
+ {q:"Which element defines a user’s on-chain identity?",o:["Soulbound Tokens (SBTs)","Wallet passwords","API Keys","Referral codes"],a:0},
+ {q:"How does consistency affect your creator rank in Kite AI?",o:["Increases streak score","Removes your visibility","Blocks wallet","Deletes previous missions"],a:0},
+ {q:"What does the “AI Trust Score” represent?",o:["Your reputation & mission credibility","Your token balance","Your gas limit","Your followers count"],a:0},
+ {q:"What happens when you share quiz results tagging @GoKiteAI?",o:["It adds to engagement & on-chain activity","It erases your score","It gives no benefit","It locks your SBT"],a:0},
+ {q:"Which color theme symbolizes progress in Wind Runner UI?",o:["Purple → Cyan gradient","Red → Black","Gray → White","Green → Orange"],a:0},
+ {q:"What can cause your SBT rank to freeze temporarily?",o:["Missing 3+ missions in a row","Posting more than 10 tweets","Changing wallet address","Liking others’ posts"],a:0},
+ {q:"Which of the following is not a purpose of SBTs?",o:["Paid transfer between users","Proof of identity","Achievement record","Reputation badge"],a:0},
+ {q:"Why are creators encouraged to finish all daily quizzes?",o:["To maintain their on-chain streak level","To mint extra coins","To delete missions","To earn discount codes"],a:0},
+ {q:"The main vision behind Kite AI’s “Wind Runner Campaign” is to:",o:["Build verifiable AI-driven creator reputation on-chain","Collect user data for ads","Promote paid NFT drops","Limit new creators"],a:0}
+];
+let i=0,score=0,timer,sec=20;const total=questions.length;
+const start=document.getElementById("start"),quiz=document.getElementById("quiz"),end=document.getElementById("end");
+const qn=document.getElementById("qnum"),qs=document.getElementById("question"),op=document.getElementById("options"),bar=document.getElementById("bar"),t=document.getElementById("timer");
+
+function showQ(){
+ clearInterval(timer);sec=20;t.textContent=sec+"s";
+ const q=questions[i];qs.textContent=q.q;op.innerHTML="";document.getElementById("next").classList.add("hidden");
+ q.o.forEach((x,j)=>{const b=document.createElement("button");b.className="opt";b.textContent=x;b.onclick=()=>choose(j,b);op.appendChild(b);});
+ qn.textContent=`Question ${i+1}/${total}`;bar.style.width=`${(i/total)*100}%`;
+ timer=setInterval(()=>{sec--;t.textContent=sec+"s";if(sec<=0){clearInterval(timer);disableOpts();document.getElementById("next").classList.remove("hidden");}},1000);
+}
+
+function choose(sel,btn){
+ clearInterval(timer);const q=questions[i];const opts=document.querySelectorAll(".opt");
+ opts.forEach(b=>b.disabled=true);
+ if(sel===q.a){btn.classList.add("correct");score++;}else{btn.classList.add("wrong");opts[q.a].classList.add("correct");}
+ document.getElementById("next").classList.remove("hidden");
+}
+function disableOpts(){document.querySelectorAll(".opt").forEach(b=>b.disabled=true);}
+document.getElementById("next").onclick=()=>{i++;if(i<total)showQ();else endQuiz();};
+
+function endQuiz(){
+ quiz.classList.add("hidden");end.classList.remove("hidden");
+ document.getElementById("scoreText").textContent=`You scored ${score}/${total}`;
+ const badge=document.getElementById("badge");
+ badge.textContent=score>=9?"Pro Master":score>=7?"Pro Expert":score>=5?"Pro Rookie":"Pro Learner";
+ const tweet=document.getElementById("tweet");
+ tweet.href=`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I scored ${score}/10 on Kite AI Wind Runner Day 16! 🚀 Play here: https://love-monika55.github.io/kite-ai-windrunner-quiz/day16/ #KiteAI #WindRunnerQuest`)}`;
+}
+document.getElementById("startBtn").onclick=()=>{start.classList.add("hidden");quiz.classList.remove("hidden");showQ();};
+document.getElementById("restart").onclick=()=>{location.reload();};
+</script>
+</body>
+</html>
